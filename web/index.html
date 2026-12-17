@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <title>FLiTo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3Erect%7Bfill:%23111112%7Dpath%7Bstroke:%23f4f4f5%7D@media(prefers-color-scheme:dark)%7Brect%7Bfill:%23f4f4f5%7Dpath%7Bstroke:%23111112%7D%7D%3C/style%3E%3Crect width='32' height='32' rx='8'/%3E%3Cpath d='M16 7.5 23.5 11.8v8.4L16 24.5l-7.5-4.3v-8.4L16 7.5Zm0 0v8.5m0 0 7.5-4.2M16 16l-7.5-4.2' fill='none' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var k = "flito_studio_theme";
+        var t = localStorage.getItem(k);
+        if (t !== "light" && t !== "dark") {
+          t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          localStorage.setItem(k, t);
+        }
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/studio/styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.178.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.178.0/examples/jsm/",
+      "@sparkjsdev/spark": "https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@0.1.10/dist/spark.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Hairline progress bar -->
+  <div class="progress-rail" id="progressRail">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Full-bleed 3D Stage -->
+  <main class="stage" id="stage">
+    <div class="viewports" id="viewports"></div>
+
+    <!-- Calm Empty State -->
+    <div class="empty-state" id="emptyState">
+      <button type="button" class="drop-target" id="dropTarget" aria-label="Upload image">
+        <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+        </svg>
+        <span class="drop-label">Drop image</span>
+      </button>
+    </div>
+
+    <!-- Monochrome Frosted Loading Component -->
+    <div class="loading-stage" id="loadingStage" aria-hidden="true">
+      <div class="loading-squircle">
+        <div class="prism-base"></div>
+        <div class="prism-wave prism-wave-a"></div>
+        <div class="prism-wave prism-wave-b"></div>
+        <div class="prism-dots"></div>
+        <div class="prism-rim"></div>
+      </div>
+    </div>
+
+    <!-- Window-wide drag overlay -->
+    <div class="drag-overlay" id="dragOverlay" aria-hidden="true">
+      <div class="drag-frame">
+        <span>Drop to generate</span>
+      </div>
+    </div>
+
+    <!-- Subtle viewport corner utilities (revealed on stage hover when content is loaded) -->
+    <div class="stage-utilities" id="stageUtilities">
+      <button type="button" class="icon-btn" id="recenterBtn" title="Reset view (R)" aria-label="Reset view">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke-linecap="round" />
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="fullscreenBtn" title="Fullscreen (F)" aria-label="Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- Minimal Floating Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">FLiTo</span>
+      <div class="segmented model-switcher" id="modelSwitcher" hidden></div>
+      <span class="status-pill" id="statusPill" aria-live="polite" hidden></span>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" class="ghost-btn" id="historyBtn" hidden>History</button>
+      <button type="button" class="ghost-btn" id="settingsBtn">Controls</button>
+      <button type="button" class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke-linecap="round" />
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Bottom Dock (shown once an image or 3D asset is active) -->
+  <div class="dock-wrap" id="dockWrap" hidden>
+    <!-- Popover: Mesh Lighting & View Mode (only accessible while viewing SDF/PBR mesh) -->
+    <div class="popover lighting-popover" id="lightingPopover" role="dialog" aria-label="Lighting options" hidden>
+      <div class="popover-section">
+        <div class="popover-label">Shading</div>
+        <div class="pill-grid" id="meshModePills"></div>
+      </div>
+      <div class="popover-section" id="pbrLightingSection">
+        <div class="popover-label">Environment</div>
+        <div class="pill-grid" id="envPresetPills"></div>
+        <canvas id="envCanvas" class="env-canvas" width="256" height="128" role="img" aria-label="Environment lighting map"></canvas>
+        <div class="slider-row">
+          <span>Exposure</span>
+          <input type="range" id="envExposure" min="-2" max="2" step="0.1" value="0" aria-label="Environment exposure" />
+          <span class="mono" id="envExposureVal">0.0</span>
+        </div>
+        <div class="slider-row">
+          <span>Rotate</span>
+          <input type="range" id="envRotate" min="0" max="360" step="1" value="0" aria-label="Environment rotation" />
+          <span class="mono" id="envRotateVal">0°</span>
+        </div>
+        <label class="toggle-row">
+          <span>Show backdrop</span>
+          <input type="checkbox" id="envBgToggle" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Popover: Export Formats -->
+    <div class="popover export-popover" id="exportPopover" role="dialog" aria-label="Export formats" hidden>
+      <div class="export-list" id="exportList"></div>
+    </div>
+
+    <div class="dock" id="dock">
+      <button type="button" class="thumb-btn" id="thumbBtn" title="Replace image" aria-label="Replace image">
+        <img id="thumbImg" alt="" />
+        <span class="thumb-hover" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+          </svg>
+        </span>
+      </button>
+
+      <div class="dock-sep"></div>
+
+      <div class="segmented rep-switcher" id="repSwitcher">
+        <button type="button" class="seg-btn active" data-rep="splat">Splats</button>
+        <button type="button" class="seg-btn" data-rep="sdf" id="repSdfBtn">SDF</button>
+        <button type="button" class="seg-btn" data-rep="pbr" id="repPbrBtn" hidden>PBR</button>
+      </div>
+
+      <div class="dock-sep" id="lightSep" hidden></div>
+
+      <button type="button" class="dock-btn" id="lightBtn" hidden>Light</button>
+
+      <div class="dock-sep"></div>
+
+      <button type="button" class="dock-btn" id="exportBtn">Export</button>
+
+      <button type="button" class="icon-btn dock-icon" id="regenBtn" title="Regenerate" aria-label="Regenerate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round" />
+          <path d="M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Slide-over Inspector Drawer (Progressive disclosure: hidden by default) -->
+  <aside class="drawer drawer-right" id="settingsDrawer" aria-label="Controls" hidden>
+    <div class="drawer-head">
+      <span>Controls</span>
+      <button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <section class="control-group">
+        <div class="group-title">Input</div>
+        <div class="cutout-preview" id="cutoutPreview" hidden>
+          <img id="cutoutImg" alt="" />
+        </div>
+        <label class="toggle-row">
+          <span>Remove background</span>
+          <input type="checkbox" id="optRemoveBg" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Center &amp; crop</span>
+          <input type="checkbox" id="optCrop" checked />
+        </label>
+      </section>
+
+      <section class="control-group" id="modelControlsSection">
+        <div class="group-title">Sampling</div>
+        <div id="modelControlsList"></div>
+      </section>
+
+      <section class="control-group" id="meshControlsSection">
+        <div class="group-title">Mesh</div>
+        <div class="field-row">
+          <span>Cells</span>
+          <select id="optMeshCells" aria-label="Mesh cells"></select>
+        </div>
+        <div class="field-row" id="pbrSimplifyRow" hidden>
+          <span>PBR Faces</span>
+          <select id="optPbrFaces" aria-label="PBR face count">
+            <option value="none">Full</option>
+            <option value="200000">200k</option>
+            <option value="500000">500k</option>
+            <option value="1000000">1M</option>
+          </select>
+        </div>
+        <label class="toggle-row" id="pbrHolesRow" hidden>
+          <span>Fill holes</span>
+          <input type="checkbox" id="optFillHoles" checked />
+        </label>
+      </section>
+
+      <button type="button" class="primary-btn" id="drawerRegenBtn" disabled>Regenerate</button>
+    </div>
+  </aside>
+
+  <!-- Slide-over Session History Drawer -->
+  <aside class="drawer drawer-left" id="historyDrawer" aria-label="Session history" hidden>
+    <div class="drawer-head">
+      <span>History</span>
+      <button type="button" class="icon-btn" id="closeHistoryBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="history-grid" id="historyGrid"></div>
+  </aside>
+
+  <!-- Hidden file input -->
+  <input type="file" id="fileInput" accept="image/*,.ply,.spz,.glb,.gltf" hidden />
+
+  <!-- Toast notification (errors only) -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/studio/app.js"></script>
+</body>
+</html>
