@@ -6,6 +6,12 @@ A minimal, local-first web studio and memory-safe launcher for **[Apple FLiTo](h
 - **Official Code (GitHub):** [apple-aiml-research/ml-flito](https://github.com/apple-aiml-research/ml-flito)
 - **Project Page:** [apple-aiml-research.github.io/ml-flito](https://apple-aiml-research.github.io/ml-flito/)
 
+<p align="center">
+  <img src="docs/preview-1.jpg" width="32%" alt="FLiTo Studio 3D Gaussian Splat preview" />
+  <img src="docs/preview-2.jpg" width="32%" alt="FLiTo Studio reverse orbit view" />
+  <img src="docs/preview-3.jpg" width="32%" alt="FLiTo Studio elevated orbit view" />
+</p>
+
 ---
 
 ## Agent 1-Liner Setup Prompt
